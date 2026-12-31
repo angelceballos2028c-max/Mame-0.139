@@ -1,0 +1,134 @@
+name: Build AFBN MAME (Android NDK + MAME 0.139)
+
+on:
+  workflow_dispatch:
+    inputs:
+      abis:
+        description: "Target Android ABIs to compile"
+        required: true
+        default: "arm64-v8a,armeabi-v7a"
+        type: choice
+        options:
+          - "arm64-v8a,armeabi-v7a"
+          - "arm64-v8a"
+          - "armeabi-v7a"
+      expected_sha256:
+        description: "Optional SHA-256 checksum to verify official mame0139s.zip"
+        required: false
+        default: ""
+        type: string
+      build_core_archives:
+        description: "Run MAME 0.139 Makefile cross-compile for selected ABIs"
+        required: true
+        default: true
+        type: boolean
+  push:
+    branches:
+      - main
+      - master
+    paths:
+      - "app/src/main/cpp/**"
+      - "scripts/**"
+      - ".github/workflows/build-mame-android.yml"
+      - "app/build.gradle.kts"
+
+permissions:
+  contents: read
+
+jobs:
+  build-android-mame:
+    name: Build ARM64/ARM32 APK & Native Bridge
+    runs-on: ubuntu-22.04
+    timeout-minutes: 90
+
+    env:
+      ANDROID_API_LEVEL: "24"
+      NDK_VERSION: "26.3.11579264"
+      CMAKE_VERSION: "3.22.1"
+
+    steps:
+      - name: Checkout AFBN MAME repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: "temurin"
+          java-version: "17"
+
+      - name: Set up Android SDK, NDK & CMake
+        uses: android-actions/setup-android@v3
+
+      - name: Install Android NDK and CMake 3.22.1
+        run: |
+          yes | sdkmanager --licenses > /dev/null
+          sdkmanager "platforms;android-36" "build-tools;36.0.0" "ndk;${NDK_VERSION}" "cmake;${CMAKE_VERSION}"
+          echo "ANDROID_NDK_HOME=${ANDROID_HOME}/ndk/${NDK_VERSION}" >> "${GITHUB_ENV}"
+          echo "ANDROID_SDK_ROOT=${ANDROID_HOME}" >> "${GITHUB_ENV}"
+
+      - name: Cache official MAME 0.139 source archive
+        uses: actions/cache@v4
+        with:
+          path: .mame_cache
+          key: mame0139-source-v1
+
+      - name: Fetch and verify official MAME 0.139 source
+        env:
+          MAME0139_EXPECTED_SHA256: ${{ inputs.expected_sha256 || secrets.MAME0139_EXPECTED_SHA256 || '' }}
+        run: |
+          chmod +x scripts/fetch_mame0139.sh scripts/patch_mame0139_android.sh scripts/build_mame0139_lib.sh
+          ./scripts/fetch_mame0139.sh app/src/main/cpp/mame0139
+          ./scripts/patch_mame0139_android.sh app/src/main/cpp/mame0139
+
+      - name: Cross-compile MAME 0.139 core archives (ARM64 / ARM32)
+        if: ${{ inputs.build_core_archives != false }}
+        run: |
+          mkdir -p build-logs
+          TARGET_ABIS="${{ inputs.abis || 'arm64-v8a,armeabi-v7a' }}"
+          IFS=',' read -ra ABI_LIST <<< "${TARGET_ABIS}"
+          for abi in "${ABI_LIST[@]}"; do
+            echo "=== Building MAME 0.139 core for ${abi} ==="
+            if ! ./scripts/build_mame0139_lib.sh "${abi}" 2>&1 | tee "build-logs/mame0139_${abi}.log"; then
+              echo "::warning::MAME 0.139 core makefile returned non-zero for ${abi}. Inspect build-logs/mame0139_${abi}.log. JNI bridge will remain marked NON-FUNCTIONAL."
+            fi
+          done
+
+      - name: Build Android APK with Gradle & CMake
+        run: |
+          TARGET_ABIS="${{ inputs.abis || 'arm64-v8a,armeabi-v7a' }}"
+          chmod +x gradlew
+          ./gradlew :app:testDebugUnitTest :app:assembleDebug \
+            -PMAME_ABIS="${TARGET_ABIS}" \
+            --no-daemon
+
+      - name: Inspect compiled native .so libraries in APK
+        run: |
+          APK_PATH="app/build/outputs/apk/debug/app-debug.apk"
+          mkdir -p build-logs/so-check
+          unzip -l "${APK_PATH}" | grep "libafbn_mame.so" | tee build-logs/so-check/apk_native_libs.txt || echo "No libafbn_mame.so inside APK"
+          unzip -o "${APK_PATH}" "lib/*/libafbn_mame.so" -d build-logs/so-check || true
+          for so in build-logs/so-check/lib/*/libafbn_mame.so; do
+            if [[ -f "${so}" ]]; then
+              echo "--- ${so} ---"
+              file "${so}"
+              "${ANDROID_NDK_HOME}/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-nm" -D "${so}" | grep "Java_com_example_core_MameJNI" || true
+            fi
+          done | tee build-logs/so-check/symbols.txt
+
+      - name: Upload Debug APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: afbn-mame-debug-apk
+          path: app/build/outputs/apk/debug/app-debug.apk
+          retention-days: 14
+
+      - name: Upload MAME 0.139 build & verification logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: afbn-mame-native-logs
+          path: |
+            build-logs/**
+            app/src/main/cpp/mame0139/.afbn_source_sha256
+            app/src/main/cpp/mame0139/.afbn_patches_applied
+          retention-days: 14

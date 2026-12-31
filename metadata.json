@@ -1,0 +1,6 @@
+{
+  "name": "AFBN MAME",
+  "description": "Emulador arcade modular para Android basado en la arquitectura nativa MAME 0.139 con soporte SAF, OpenGL ES, audio de baja latencia y mandos Bluetooth/USB.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

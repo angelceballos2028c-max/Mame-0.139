@@ -1,0 +1,64 @@
+<resources>
+    <string name="app_name">AFBN MAME</string>
+    <string name="app_subtitle">Emulador Arcade MAME 0.139</string>
+
+    <!-- Navigation -->
+    <string name="nav_home">Inicio</string>
+    <string name="nav_library">Biblioteca</string>
+    <string name="nav_favorites">Favoritos</string>
+    <string name="nav_history">Historial</string>
+    <string name="nav_settings">Ajustes</string>
+    <string name="nav_info">Núcleo</string>
+
+    <!-- Actions -->
+    <string name="action_import_file">Importar ROM (ZIP / CHD)</string>
+    <string name="action_import_folder">Importar carpeta</string>
+    <string name="action_scan_refresh">Actualizar biblioteca</string>
+    <string name="action_play">Jugar</string>
+    <string name="action_pause">Pausar</string>
+    <string name="action_resume">Reanudar</string>
+    <string name="action_reset">Reiniciar</string>
+    <string name="action_exit">Salir</string>
+    <string name="action_save_state">Guardar</string>
+    <string name="action_load_state">Cargar</string>
+    <string name="action_quick_settings">Config. rápida</string>
+    <string name="action_delete_ref">Quitar referencia</string>
+    <string name="action_add_cover">Asignar carátula local</string>
+    <string name="action_inspect">Ver diagnóstico</string>
+    <string name="action_configure_controls">Configurar controles</string>
+    <string name="action_back">Volver</string>
+
+    <!-- Core Status -->
+    <string name="core_status_title">Estado del motor MAME 0.139</string>
+    <string name="core_status_missing">Núcleo nativo MAME 0.139 no compilado</string>
+    <string name="core_status_ready">Núcleo nativo MAME 0.139 cargado</string>
+    <string name="core_status_explanation">Este entorno de compilación no contiene el código fuente original de MAME 0.139 ni Android NDK/CMake. La estructura C++/JNI/CMake y los motores gráficos, de audio, SAF y mandos están implementados sin simulación.</string>
+
+    <!-- Empty States -->
+    <string name="empty_library_title">Tu biblioteca arcade está vacía</string>
+    <string name="empty_library_subtitle">Importa tus propios archivos ZIP o CHD desde el almacenamiento usando Storage Access Framework. Los archivos originales no se modifican ni se descomprimen.</string>
+    <string name="empty_favorites_title">Sin favoritos aún</string>
+    <string name="empty_favorites_subtitle">Marca tus máquinas arcade favoritas desde la biblioteca para acceder rápidamente.</string>
+    <string name="empty_history_title">Sin historial de ejecución</string>
+    <string name="empty_history_subtitle">Las ROMs que intentes ejecutar o inspeccionar aparecerán registradas aquí.</string>
+
+    <!-- Filters & Search -->
+    <string name="search_placeholder">Buscar ROM, título o fabricante…</string>
+    <string name="filter_all">Todas</string>
+    <string name="filter_verified">Verificadas</string>
+    <string name="filter_missing_bios">Falta BIOS</string>
+    <string name="filter_incomplete">Incompletas</string>
+    <string name="filter_needs_core">Pend. núcleo</string>
+    <string name="filter_chd">CHD</string>
+
+    <!-- Controls & Inputs -->
+    <string name="controls_title">Controles táctiles</string>
+    <string name="gamepads_title">Mandos Bluetooth y USB</string>
+    <string name="graphics_title">Gráficos y pantalla</string>
+    <string name="audio_title">Audio nativo</string>
+    <string name="performance_title">Rendimiento</string>
+    <string name="savestates_title">Estados guardados</string>
+
+    <!-- Legal -->
+    <string name="legal_notice">AFBN MAME no incluye ROMs comerciales, BIOS protegidas ni videojuegos con copyright. El usuario debe aportar sus propios archivos legales y cumplir la licencia del código fuente de MAME 0.139.</string>
+</resources>
